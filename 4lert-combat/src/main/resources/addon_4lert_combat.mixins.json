@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.addon4lert.mixin.combat",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "KillAuraFovMixin",
+    "SpearAnimationsMixin",
+    "FirstPersonHandsAndItemsMixin",
+    "KineticWeaponMixin",
+    "LocalPlayerSpearRotMixin",
+    "MinecraftMaceInterceptMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

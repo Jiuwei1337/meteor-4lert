@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.addon4lert.mixin.misc",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientPacketListenerMiscMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

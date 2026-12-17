@@ -1,0 +1,11 @@
+base {
+    archivesName = '4lert-render'
+}
+
+dependencies {
+    implementation project(':4lert-core')
+}
+
+jar {
+    archiveFileName = '4lert-render.jar'
+}

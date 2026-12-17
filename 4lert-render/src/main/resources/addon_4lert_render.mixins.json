@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.addon4lert.mixin.render",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LevelRendererTrailMixin",
+    "LivingEntityRendererTrailMixin",
+    "AbstractClientPlayerFreecamMixin",
+    "CameraMixin",
+    "EntityTurnMixin",
+    "GameRendererMixin",
+    "LocalPlayerFreecamMixin",
+    "MinecraftFreecamMixin",
+    "MouseHandlerFreecamMixin",
+    "ClientPacketListenerRenderMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

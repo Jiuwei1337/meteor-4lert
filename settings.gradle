@@ -1,0 +1,15 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = '4lert-modular'
+
+include '4lert-core'
+include '4lert-combat'
+include '4lert-render'
+include '4lert-move'
+include '4lert-misc'

@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.addon4lert.mixin.core",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "ClientInputAccessor",
+    "ClientCommonPacketListenerMixin",
+    "ConnectionPacketLimitMixin",
+    "DeltaTrackerTimerMixin",
+    "ModulesConfigMixin",
+    "ClientPacketListenerCoreMixin",
+    "MultiPlayerGameModeCoreMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

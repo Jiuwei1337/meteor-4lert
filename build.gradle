@@ -1,0 +1,118 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { name = 'meteor-maven'; url = 'https://maven.meteordev.org/releases' }
+    maven { name = 'meteor-maven-snapshots'; url = 'https://maven.meteordev.org/snapshots' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+    implementation "meteordevelopment:meteor-client:${rootProject.meteor_version}"
+    runtimeOnly project(':4lert-core')
+    runtimeOnly project(':4lert-combat')
+    runtimeOnly project(':4lert-move')
+    runtimeOnly project(':4lert-render')
+    runtimeOnly project(':4lert-misc')
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+        vendor = JvmVendorSpec.JETBRAINS
+    }
+}
+
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+loom {
+    runs {
+        client {
+            ideConfigGenerated = true
+            name = 'Minecraft Client (4lert All)'
+            runDir = 'run'
+            vmArg '-XX:+AllowEnhancedClassRedefinition'
+            vmArg '-XX:TieredStopAtLevel=1'
+        }
+    }
+}
+
+afterEvaluate {
+    def mixinJar = configurations.runtimeClasspath.files.find { it.name.startsWith('sponge-mixin-') && it.name.endsWith('.jar') }
+    if (mixinJar != null) {
+        loom.runs.client.vmArg "-javaagent:${mixinJar.absolutePath}"
+    }
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+subprojects {
+    apply plugin: 'net.fabricmc.fabric-loom'
+
+    version = '1.53.0-mc26.3'
+    group = 'com.addon4lert'
+
+    repositories {
+        mavenCentral()
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { name = 'meteor-maven'; url = 'https://maven.meteordev.org/releases' }
+        maven { name = 'meteor-maven-snapshots'; url = 'https://maven.meteordev.org/snapshots' }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+        implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+        implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_version}"
+        implementation "meteordevelopment:meteor-client:${rootProject.meteor_version}"
+        compileOnly "meteordevelopment:baritone:${rootProject.baritone_version}"
+
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+            vendor = JvmVendorSpec.JETBRAINS
+        }
+    }
+
+    tasks.withType(JavaExec).configureEach {
+        javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    }
+
+    loom {
+        runs {
+            client {
+                vmArg '-XX:+AllowEnhancedClassRedefinition'
+                vmArg '-XX:TieredStopAtLevel=1'
+            }
+        }
+    }
+
+    afterEvaluate {
+        def mixinJar = configurations.runtimeClasspath.files.find { it.name.startsWith('sponge-mixin-') && it.name.endsWith('.jar') }
+        if (mixinJar != null) {
+            loom.runs.client.vmArg "-javaagent:${mixinJar.absolutePath}"
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.release = 25
+        options.encoding = 'UTF-8'
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+}

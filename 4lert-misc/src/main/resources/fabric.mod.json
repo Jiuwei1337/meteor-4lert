@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "addon_4lert_misc",
+  "version": "1.47.0-mc26.3",
+  "name": "4lert Misc",
+  "description": "Automation & utility pack for 4lert: AutoFarmer, LibrarianFinder, PrinterHelper, RngEnchant, Baritone tools.",
+  "authors": [
+    "4lert"
+  ],
+  "license": "GPL-3.0",
+  "environment": "client",
+  "entrypoints": {
+    "meteor": [
+      "com.addon4lert.misc.Addon4lertMisc"
+    ]
+  },
+  "mixins": [
+    "addon_4lert_misc.mixins.json"
+  ],
+  "custom": {
+    "meteor-client:color": "225,25,25"
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "meteor-client": "*",
+    "addon_4lert_core": "*"
+  }
+}

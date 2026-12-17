@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.addon4lert.mixin.move",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LocalPlayerAutoSprintMixin",
+    "PlayerKeepSprintMixin",
+    "MeteorFlightSmoothMixin",
+    "LivingEntityNoDelayMixin",
+    "ClientPacketListenerMoveMixin",
+    "MultiPlayerGameModeMoveMixin",
+    "BaritoneElytraBehaviorMixin",
+    "BaritoneElytraProcessMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "plugin": "com.addon4lert.mixin.move.BaritoneMixinPlugin"
+}

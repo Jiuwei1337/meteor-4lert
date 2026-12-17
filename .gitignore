@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+out/
+gradle-local.properties
+local.properties
+
+# Minecraft / Fabric Loom
+run/
+logs/
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# Compiled archives (keep Gradle wrapper)
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db

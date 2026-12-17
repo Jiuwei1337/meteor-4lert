@@ -1,0 +1,7 @@
+base {
+    archivesName = '4lert-core'
+}
+
+jar {
+    archiveFileName = '4lert-core.jar'
+}
