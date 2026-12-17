@@ -1,6 +1,6 @@
-﻿# 4lert Modular (MC 26.3 + Meteor Client) 鈥?v1.53
-
-Modular split of the 4lert addon into a shared core + 4 independent feature packs (pure Fabric JARs, no hot-reload wrapper).
+﻿# 4lert Modular (MC 26.3 + Meteor Client) v1.53
+ 目前包含Instant Kill的SpearKinetic和MaceSlam模塊有些小問題
+ Modular split of the 4lert addon into a shared core + 4 independent feature packs (pure Fabric JARs, no hot-reload wrapper).
 
 ## Modules & JARs
 - **4lert-core.jar** (`addon_4lert_core`, required): Categories, `PacketTpEngine`, `SafePathFinder`, `PacketTrailRenderer`, `PacketLimiter`, `AntiSetback`, Baritone bridges, `.4` root command.
