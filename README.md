@@ -1,5 +1,4 @@
 ﻿# 4lert Modular (MC 26.3 + Meteor Client) v1.53
- 目前包含Instant Kill的SpearKinetic和MaceSlam模塊有些小問題
  
  Modular split of the 4lert addon into a shared core + 4 independent feature packs (pure Fabric JARs).
 
