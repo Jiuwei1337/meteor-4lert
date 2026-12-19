@@ -401,7 +401,11 @@ public class SpearKineticModule extends Module {
     private boolean pendingSnapToLocal = false;
     private int snapTargetId = -1;
     private int holdBeforeReturnTicks = 0;
+    private static final int MAX_SEQUENCE_TICKS = 100;
+    private static final int MAX_RETURN_STALL_TICKS = 3;
     private int preStrikePauseTicks = 0;
+    private int sequenceActiveTicks = 0;
+    private int returnStallTicks = 0;
     private int midFlightRepathCount = 0;
     private Vec3 activePlannedTargetPos = null;
     private boolean sendingInternal = false;
@@ -517,6 +521,8 @@ public class SpearKineticModule extends Module {
         pendingSnapToLocal = false;
         holdBeforeReturnTicks = 0;
         preStrikePauseTicks = 0;
+        sequenceActiveTicks = 0;
+        returnStallTicks = 0;
         midFlightRepathCount = 0;
         activePlannedTargetPos = null;
         FlightPauseCoordinator.setSpearActive(false);
@@ -542,12 +548,12 @@ public class SpearKineticModule extends Module {
         long now = System.currentTimeMillis();
         if (now - lastDebugMs < 350L) return;
         lastDebugMs = now;
-        info("[v1.73] " + fmt, args);
+        info("[v1.74] " + fmt, args);
     }
 
     private void logDebugCritical(String fmt, Object... args) {
         if (!debugLog.get()) return;
-        info("[v1.73] " + fmt, args);
+        info("[v1.74] " + fmt, args);
     }
 
     private boolean isEndermanDodgeBusy() {
@@ -671,7 +677,7 @@ public class SpearKineticModule extends Module {
         }
 
         if (isEndermanDodgeBusy()) {
-            if (!outboundHops.isEmpty() || !returnHops.isEmpty() || pendingSnapToLocal || holdBeforeReturnTicks > 0 || preStrikePauseTicks > 0) {
+            if (isSequenceActive()) {
                 clearActiveSequence();
                 logDebug("Yielded to EndermanDodge silent-blink.");
             }
@@ -679,6 +685,24 @@ public class SpearKineticModule extends Module {
         }
 
         updateTrackedTargetVelocity();
+
+        // Self-heal orphaned preStrikePauseTicks when no outbound strike hop or backstep snap remains
+        if (outboundHops.isEmpty() && !pendingSnapToLocal && preStrikePauseTicks > 0) {
+            logDebug("Cleared orphaned preStrikePauseTicks (%d).", preStrikePauseTicks);
+            preStrikePauseTicks = 0;
+        }
+        if (isSequenceActive()) {
+            sequenceActiveTicks++;
+            if (sequenceActiveTicks > MAX_SEQUENCE_TICKS) {
+                logDebugCritical("Sequence watchdog reset after %dt (out=%d ret=%d hold=%d pause=%d snap=%s retLive=%s).",
+                        sequenceActiveTicks, outboundHops.size(), returnHops.size(),
+                        holdBeforeReturnTicks, preStrikePauseTicks, pendingSnapToLocal, pendingReturnToLive);
+                clearActiveSequence();
+            }
+        } else {
+            sequenceActiveTicks = 0;
+            returnStallTicks = 0;
+        }
 
         if (updateStage1PoseAndAutoRecharge()) {
             return;
@@ -815,8 +839,7 @@ public class SpearKineticModule extends Module {
         }
 
         // Check auto-recharge even during rubberbandCooldown so 25-tick setback pauses never let the spear droop
-        if (outboundHops.isEmpty() && returnHops.isEmpty() && !pendingSnapToLocal && holdBeforeReturnTicks == 0
-                && mc.player.isUsingItem()) {
+        if (!isSequenceActive() && mc.player.isUsingItem()) {
             ItemStack checkStack = mc.player.getUseItem();
             KineticWeapon checkKinetic = !checkStack.isEmpty() ? checkStack.get(DataComponents.KINETIC_WEAPON) : null;
             if (checkKinetic != null && autoRecharge.get() && mc.options.keyUse.isDown() && mc.gameMode != null) {
@@ -1021,6 +1044,13 @@ public class SpearKineticModule extends Module {
                 double directDist = prevHopPos.distanceTo(finalCandidate);
                 if (directDist >= 3.5 && directDist <= mergeCap
                         && SafePathFinder.isPathCompletelyClear(mc, prevHopPos, finalCandidate)) {
+                    if (preStrikePauseTicks > 0) {
+                        boolean effGround = !mc.player.isFallFlying() && (noFall.get() || (lastSentServerPos != null && SafePathFinder.hasSolidFloor(mc.level, lastSentServerPos)));
+                        sendInternalPreAimLookOnly(prevHopPos, finalCandidate, liveTarget, effGround);
+                        preStrikePauseTicks--;
+                        debugSeqSentHops++;
+                        return;
+                    }
                     next = outboundHops.pollFirst();
                     debugSeqSentHops++;
                 }
@@ -1153,9 +1183,13 @@ public class SpearKineticModule extends Module {
             }
         }
         if (isFinalStrike) {
+            preStrikePauseTicks = 0;
             activeTargetId = -1;
             if (!returnToOrigin.get()) {
                 mc.player.setPos(next.x, next.y, next.z);
+                lastSentServerPos = null;
+                restoreServerShiftIfNeeded();
+            } else if (!pendingReturnToLive && holdBeforeReturnTicks == 0 && returnHops.isEmpty()) {
                 lastSentServerPos = null;
                 restoreServerShiftIfNeeded();
             }
@@ -1251,6 +1285,7 @@ public class SpearKineticModule extends Module {
                     sendingInternal = false;
                 }
                 if (rotReturned) {
+                    returnStallTicks = 0;
                     returnHops.clear();
                     debugLastHopPhase = "RET";
                     debugLastHopFrom = initPrevPos;
@@ -1299,6 +1334,7 @@ public class SpearKineticModule extends Module {
                         sendingInternal = false;
                     }
                     if (rotStepped) {
+                        returnStallTicks = 0;
                         lastSentServerPos = strideTarget;
                         debugLastHopPhase = "RET";
                         debugLastHopFrom = initPrevPos;
@@ -1428,12 +1464,16 @@ public class SpearKineticModule extends Module {
                         }
                     }
                 } else {
-                    if (prevRetPos.distanceTo(livePos) > 1.5) {
+                    if (prevRetPos.distanceTo(livePos) > 1.5
+                            && SafePathFinder.isPathCompletelyClear(mc, prevRetPos, livePos)
+                            && returnStallTicks < 2) {
+                        returnStallTicks++;
                         appendSubdividedReturnSegment(prevRetPos, livePos, retStep);
                         return;
                     }
-                    lastSentServerPos = null;
-                    restoreServerShiftIfNeeded();
+                    logDebugCritical("Aborted blocked return (dist=%.1fm, stall=%dt); resuming normal movement.",
+                            prevRetPos.distanceTo(livePos), returnStallTicks);
+                    clearActiveSequence();
                     return;
                 }
             }
@@ -1530,6 +1570,16 @@ public class SpearKineticModule extends Module {
                         retSentThisTick++;
                     }
                 }
+            }
+        }
+        if (retSentThisTick > 0) {
+            returnStallTicks = 0;
+        } else if (!returnHops.isEmpty()) {
+            returnStallTicks++;
+            if (returnStallTicks >= MAX_RETURN_STALL_TICKS) {
+                logDebugCritical("Aborted stalled return after %dt (rem=%d); resuming normal movement.",
+                        returnStallTicks, returnHops.size());
+                clearActiveSequence();
             }
         }
     }
@@ -3496,8 +3546,7 @@ public class SpearKineticModule extends Module {
         if (true) return;
         if (!PacketTrailRenderer.enabled || visualTrail.size() < 2) return;
         long now = System.currentTimeMillis();
-        boolean active = !outboundHops.isEmpty() || !returnHops.isEmpty()
-                || pendingSnapToLocal || holdBeforeReturnTicks > 0 || preStrikePauseTicks > 0;
+        boolean active = isSequenceActive();
         if (active) {
             visualExpireAtMs = Math.max(visualExpireAtMs, now + PacketTrailRenderer.durationMs);
         }
